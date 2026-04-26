@@ -2,6 +2,9 @@
 #  X shaped frame with mounting points on end of each leg.
 # For sensor module with mount
 # holes 43.5mm apart in x direction and 66.5 mm in y direction
+# Simple version with no flange. Hot glue to secure pcb.
+# Earlier v1 printing needs support material for winged flange.
+# but post is probably too small to make it work.
 
 # Open GUI interface and copy/paste to python console
 # or
@@ -30,9 +33,9 @@ DR = V(0,0,1)  # default direction specifying parts
 
 Width             = 43.5   # hole centers
 Length            = 66.5   # hole centers
-FrameWidth        = 3.0 
-FrameHeight       = 3.0 
-PostLowerDia      = 3.0
+FrameWidth        = 3.5 
+FrameHeight       = 3.5 
+PostLowerDia      = 3.5
 PostUpperDia      = 1.8    #drill is 2.2, but then plated CHECK DIA OF MOUNT HOLES
 PostLowerHeight   = FrameHeight + 5.0   
 PostUpperHeight   = FrameHeight + 5.0 + 6.0  #CHECK 
@@ -52,9 +55,10 @@ def mk_post(center, direction = DR, origin = ORIGIN ):
    ''' 
    make  mount post at center in direction
    e.g.
-   post = mk_post(V(0, 0, 0)])
-   Result is a single mounting post.   
-   ''' 
+   post = mk_post_v0(V(0, 0, 0)])
+   Result is a single mounting post.  
+   Simple vrsion with no flange 
+   '''
    
    postA = Part.makeCylinder(  #lower
          PostLowerDia/2.0,
@@ -68,39 +72,17 @@ def mk_post(center, direction = DR, origin = ORIGIN ):
          center,    #pnt
          DR     #direction
          )
-   postC = Part.makeBox(         
-         PostUpperDia,
-         PostUpperDia,
-         PostUpperHeight,     
-         center + V(-PostUpperDia/2.0, PostUpperDia*0.2, PostLowerHeight + 2.0),
-         DR  
-         ) 
-   postC = postB.cut([postC]) # post with cutout for flange
-   #Part.show(postC)
-   
-   chip =  Part.makeBox(        # piece for flange  
-         PostUpperDia,
-         PostUpperDia,
-         PostUpperHeight/3,     
-         center + V(PostUpperDia/2.0, PostUpperDia/2.5, PostLowerHeight + 2.0),
-         DR + V(0, -0.15, 0)
-         ).common(postB )
-   
-   flange = chip.rotate(  # Rotate ~midpoint pushes top in and flange out
-            center + V(0, 0, PostUpperHeight - PostUpperDia), 
-            V(1,0,0), 
-            10)
-   
-   #Part.show(flange)
    #Part.show(postB)
    
-   post = postA.fuse([postC, flange])
+   post = postA.fuse([postB])
    #Part.show(post)
    
    return(post)
 
 # post1 = mk_post(center1)
 # Part.show(post1)
+
+
 
 #######################################
 ######     construction           #####
@@ -160,6 +142,5 @@ print("Now to generate gcode do")
 #print("slic3r " + outfile)  This does not work well. It does not seem to use defaults set for printer.
 print("start  slic3r ")
 print("   and open file " + outfile)
-print("   Be sure to generate support material Settings> Print Settings")
 print("or examine with ")
 print("meshlab " + outfile + " & ")
