@@ -9,7 +9,7 @@
 # Open GUI interface and copy/paste to python console
 # or
 #   FreeCAD  --run  mount.py
-# or with flatpal (see  https://wiki.freecad.org/index.php?title=Flatpak )
+# or with flatpak (see  https://wiki.freecad.org/index.php?title=Flatpak )
 #   /usr/bin/flatpak --branch=stable --arch=x86_64 run --command=FreeCADCmd org.freecad.FreeCAD -c <mount.py
 
 # The mount.stl output file goes to ./mount.stl  
@@ -36,9 +36,9 @@ Length            = 66.5   # hole centers
 FrameWidth        = 3.5 
 FrameHeight       = 3.5 
 PostLowerDia      = 3.5
-PostUpperDia      = 1.8    #drill is 2.2, but then plated CHECK DIA OF MOUNT HOLES
+PostUpperDia      = 1.9    #drill is 2.2, but then plated 
 PostLowerHeight   = FrameHeight + 5.0   
-PostUpperHeight   = FrameHeight + 5.0 + 6.0  #CHECK 
+PostUpperHeight   = FrameHeight + 5.0 + 4.0 
 
 #####  dimension check   #####
 
@@ -90,47 +90,66 @@ def mk_post(center, direction = DR, origin = ORIGIN ):
 
 diagional = (Length**2 + Width**2)**0.5
 
-center1 = ORIGIN 
-center2 = ORIGIN + V(0.0,     Width, 0.0)
-center3 = ORIGIN + V(Length,  Width, 0.0)
-center4 = ORIGIN + V(Length,   0.0,  0.0)
-
 #dr = math.degrees(math.sin(Width/Length))    #34.862951896923214
 #dr = math.degrees(math.sin(Width/diagional)) #29.821595155477542
 dr = 33.2   # adjusted manually. There is something I do not understand about rotate.
 
-cross1 = Part.makeBox(         
-   diagional,     
-   FrameHeight,
-   FrameWidth,
-   ORIGIN, 
-   DR   
-) 
+ORIGIN0 = ORIGIN
+displacements = [V(0, 0, 0)]    # just one on plate for prototype
+#displacements = [V(0, 0, 0), V(0, 50, 0), ]
+mounts = []
 
-cross2 = cross1.copy()
+for d in displacements :
+   ORIGIN = ORIGIN0 + d
+   center1 = ORIGIN 
+   center2 = ORIGIN + V(0.0,     Width, 0.0)
+   center3 = ORIGIN + V(Length,  Width, 0.0)
+   center4 = ORIGIN + V(Length,   0.0,  0.0)
+   
+   cross1 = Part.makeBox(         
+      diagional,     
+      FrameHeight,
+      FrameWidth,
+      ORIGIN, 
+      DR   
+   ) 
+   
+   cross2 = cross1.copy()
+   
+   z = cross1.Placement.Base = center1 - V(0.0, FrameWidth/2.0,  0.0)
+   z = cross2.Placement.Base = center2 - V(0.0, FrameWidth/2.0,  0.0)
+   
+   z = cross1.rotate(center1, DR,  dr)
+   z = cross2.rotate(center2, DR, -dr)
+   
+   #z = Part.show(cross1)
+   #z = Part.show(cross2)
+   
+   mount = cross1.fuse(cross2)
+   
+   for c in [center1, center2, center3, center4] :
+      p = mk_post(c)
+      mount = mount.fuse(p)
+   
+   #Part.show(mount)
+   
+   mounts.append(mount)
 
-z = cross1.Placement.Base = center1 - V(0.0, FrameWidth/2.0,  0.0)
-z = cross2.Placement.Base = center2 - V(0.0, FrameWidth/2.0,  0.0)
+z = Part.Shape()
+for m in  mounts:
+   z = z.fuse(m)
 
-z = cross1.rotate(center1, DR,  dr)
-z = cross2.rotate(center2, DR, -dr)
-
-#z = Part.show(cross1)
-#z = Part.show(cross2)
-
-mount = cross1.fuse(cross2)
-  
-for c in [center1, center2, center3, center4] :
-   p = mk_post(c)
-   mount = mount.fuse(p)
-
-#Part.show(mount)
+#Part.show(mounts))
+#Part.show(mounts[0])
+#Part.show(mounts[1])
+#Part.show(mounts[2])
 
 #######################################
 #####  Mesh
 #######################################
-outfile = "./" + "mount.stl"  #in ~ if kicad opened from menu
-mount.exportStl(outfile) 
+outfile = "./" + "mounts.stl"  #in ~ if kicad opened from menu
+mounts.exportStl(outfile) 
+z.exportStl(outfile) 
 
 #######################################
 #####  
