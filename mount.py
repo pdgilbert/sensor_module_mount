@@ -36,9 +36,9 @@ Length            = 66.5   # hole centers
 FrameWidth        = 3.5 
 FrameHeight       = 3.5 
 PostLowerDia      = 3.5
-PostUpperDia      = 1.8    #drill is 2.2, but then plated CHECK DIA OF MOUNT HOLES
+PostUpperDia      = 1.9    #drill is 2.2, but then plated
 PostLowerHeight   = FrameHeight + 5.0   
-PostUpperHeight   = FrameHeight + 5.0 + 6.0  #CHECK 
+PostUpperHeight   = FrameHeight + 5.0 + 4.0
 
 #####  dimension check   #####
 
