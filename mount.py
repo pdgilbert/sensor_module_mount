@@ -10,7 +10,7 @@
 # or
 #   FreeCAD  --run  mount.py
 # or with flatpak (see  https://wiki.freecad.org/index.php?title=Flatpak )
-#   /usr/bin/flatpak --branch=stable --arch=x86_64 run --command=FreeCADCmd org.freecad.FreeCAD -c <mount.py
+#   
 
 # The mount.stl output file goes to ./mount.stl  
 # which will be ~/mount.stl if run in freecad started from the desktop menu.
@@ -40,12 +40,17 @@ PostUpperDia      = 1.9    #pcb drill is 2.2, but then plated
 PostLowerHeight   = FrameHeight + 5.0   
 PostUpperHeight   = FrameHeight + 5.0 + 4.0 
 
+#####  calculated constants   #####
+center1 = ORIGIN 
+center2 = ORIGIN + V(0.0,     Width, 0.0)
+center3 = ORIGIN + V(Length,  Width, 0.0)
+center4 = ORIGIN + V(Length,   0.0,  0.0)
+
 #####  dimension check   #####
 
 #print("tag thickness (mm)", Thickness)
 #
 #if not (0.0 < Thickness )  : complain0A    # 
-
 
 #######################################
 ######       function             #####
@@ -82,39 +87,17 @@ def mk_post(center, direction = DR, origin = ORIGIN ):
 # post1 = mk_post(center1)
 # Part.show(post1)
 
-def mk_X(center, direction = DR, origin = ORIGIN ):
+def mk_X():
    ''' 
-   make  cross peices
+   make  cross pieces
    e.g.
    post = mk_X(V(0, 0, 0)])
    '''
-
    diagional = (Length**2 + Width**2)**0.5
    
    #dr = math.degrees(math.sin(Width/Length))    #34.862951896923214
    #dr = math.degrees(math.sin(Width/diagional)) #29.821595155477542
    dr = 33.2   # adjusted manually. There is something I do not understand about rotate.
-   
-   return(cross)
-
-# Part.show(cross)
-
-
-
-#######################################
-######     construction           #####
-#######################################
-
-ORIGIN0 = ORIGIN
-#displacements = [V(0, 0, 0)]    # just one on plate for prototype
-displacements = [V(0, 0, 0), V(0, 50, 0), ]
-mounts = []
-
-for d in displacements :
-   center1 = ORIGIN 
-   center2 = ORIGIN + V(0.0,     Width, 0.0)
-   center3 = ORIGIN + V(Length,  Width, 0.0)
-   center4 = ORIGIN + V(Length,   0.0,  0.0)
    
    cross1 = Part.makeBox(         
       diagional,     
@@ -123,44 +106,67 @@ for d in displacements :
       ORIGIN, 
       DR   
    ) 
-   z = Part.show(cross1)
+   #z = Part.show(cross1)
    
    cross2 = cross1.copy()
-
+   
    z = cross1.Placement.Base = center1 - V(0.0, FrameWidth/2.0,  0.0)
    z = cross2.Placement.Base = center2 - V(0.0, FrameWidth/2.0,  0.0)
    
    z = cross1.rotate(center1, DR,  dr)
    z = cross2.rotate(center2, DR, -dr)
-       
-  
-   z = Part.show(cross2)
-   
-   mount = cross1.fuse(cross2)
-   
-   for c in [center1, center2, center3, center4] :
-      p = mk_post(c)
-      mount = mount.fuse(p)
-   
-   #Part.show(mount)
-   
-   mounts.append(mount)
+   #z = Part.show(cross2)
+   cross = cross1.fuse(cross2)
+   return(cross)
 
-z = Part.Shape()
-for m in  mounts:
-   z = z.fuse(m)
+# Part.show(cross)
 
-#Part.show(mounts)
+
+#######################################
+######     construction           #####
+#######################################
+
+mount = mk_X()
+
+for c in [center1, center2, center3, center4] :
+   p = mk_post(c)
+   mount = mount.fuse(p)
+
+#Part.show(mount)
+
+#displacements = [V(0, 0, 0)]    # just one on plate for prototype
+#displacements = [V(0, 0, 0), V(0, 50, 0), ]
+#displacements = [V(0, 0, 0), V(33, 35, 0), V(0, 70, 0),  V(33, 105, 0), ]
+#displacements = [V(0, 0, 0), V(40, 40, 0), V(0, 80, 0),  V(40, 120, 0), V(0, 160, 0), ]
+#displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),
+#                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0),
+#                 V(0, 160, 0),               V(80, 160, 0),]
+displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),  V(120, 40, 0),
+                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0), V(120, 120, 0),
+                 V(0, 160, 0),               V(80, 160, 0),]
+
+mounts = []
+
+for d in displacements :
+   m = mount.copy()
+   m = m.translate(d)
+   mounts.append(m)
+
 #Part.show(mounts[0])
 #Part.show(mounts[1])
 #Part.show(mounts[2])
+#for m in  mounts: Part.show(m)
+
+all = mounts[0].fuse(mounts)
+
+#Part.show(all)
 
 #######################################
 #####  Mesh
 #######################################
 outfile = "./" + "mounts.stl"  #in ~ if kicad opened from menu
-mounts.exportStl(outfile) 
-z.exportStl(outfile) 
+#mounts.exportStl(outfile) 
+all.exportStl(outfile) 
 
 #######################################
 #####  
