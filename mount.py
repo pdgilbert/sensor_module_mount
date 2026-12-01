@@ -1,10 +1,10 @@
-# Simple support to mount sensor module onto outlet plate.
-#  X shaped frame with mounting points on end of each leg.
+# Simple support to mount sensor module into outlet box.
+# Blank outlet cover plate can be removed without removing the module.
+# Module mounting points on ends of legs attached to plate that screws
+# to the outlet box, with holes for the cover plate to also srew to the box.
 # For sensor module with mount
 # holes 43.5mm apart in x direction and 66.5 mm in y direction
-# Simple version with no flange. Hot glue to secure pcb.
-# Earlier v1 printing needs support material for winged flange.
-# but post is probably too small to make it work.
+# Simple version with no flange. Use hot glue to secure pcb.
 
 # Open GUI interface and copy/paste to python console
 # or
@@ -31,20 +31,36 @@ DR = V(0,0,1)  # default direction specifying parts
 
 #####  parameters In mm, 
 
+ScrewCenters       = 83.2  # distance between mount screw (bolts) centers
+ScrewDia           =  4.5  # hole for mount screw
+CoverScrewCenters  = 96.0  # distance between cover screw (bolts) centers
+CoverScrewDia      =  2.0  # hole for cover screw
+PlateWidth         = 18.0  
+PlateLength        = CoverScrewCenters  + 6.0
+
 Width             = 43.5   # hole centers
 Length            = 66.5   # hole centers
-FrameWidth        = 3.5 
-FrameHeight       = 3.5 
+FrameWidth        = 3.5  
+FrameHeight       = 2.5 # small enough so cover plate is tight to wall
 PostLowerDia      = 3.5
 PostUpperDia      = 1.9    #pcb drill is 2.2, but then plated 
 PostLowerHeight   = FrameHeight + 5.0   
 PostUpperHeight   = FrameHeight + 5.0 + 4.0 
 
 #####  calculated constants   #####
+
 center1 = ORIGIN 
 center2 = ORIGIN + V(0.0,     Width, 0.0)
 center3 = ORIGIN + V(Length,  Width, 0.0)
 center4 = ORIGIN + V(Length,   0.0,  0.0)
+
+PlateOrigin = ORIGIN + V(
+               (Length - PlateLength)/2.0,     
+               (Width - PlateWidth)/2.0, 
+               0.0)
+
+ScrewInset      = (PlateLength - ScrewCenters)/2.0
+CoverScrewInset = (PlateLength - CoverScrewCenters)/2.0
 
 #####  dimension check   #####
 
@@ -55,6 +71,53 @@ center4 = ORIGIN + V(Length,   0.0,  0.0)
 #######################################
 ######       function             #####
 #######################################
+def mk_plate():
+   ''' 
+   make  plate to attach to electric box, with screw holes for cover plate.
+   '''
+   plate = Part.makeBox(         
+      PlateLength,     
+      PlateWidth,
+      FrameHeight,
+      PlateOrigin, 
+      DR   
+   ) 
+   
+   ScrewHole1 = Part.makeCylinder( 
+         ScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(ScrewInset, PlateWidth/2.0, 0),
+         DR     #direction
+   )
+   #z = Part.show(ScrewHole1)
+   CoverScrewHole1 = Part.makeCylinder( 
+         CoverScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(CoverScrewInset, PlateWidth/2.0, 0),
+         DR     #direction
+   )
+   #z = Part.show(CoverScrewHole1)
+   ScrewHole2 = Part.makeCylinder( 
+         ScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(PlateLength - ScrewInset, PlateWidth/2.0, 0),
+         DR     #direction
+   )
+   #z = Part.show(ScrewHole2)
+   CoverScrewHole2 = Part.makeCylinder( 
+         CoverScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(PlateLength - CoverScrewInset, PlateWidth/2.0, 0),
+         DR     #direction
+   )
+   #z = Part.show(CoverScrewHole2)
+   
+   plate = plate.cut([ScrewHole1, ScrewHole2, CoverScrewHole1, CoverScrewHole2])
+   #z = Part.show(plate)
+   return(plate)
+
+# plate = mk_plate()
+# Part.show(plate)
 
 def mk_post(center, direction = DR, origin = ORIGIN ):
    ''' 
@@ -134,16 +197,22 @@ for c in [center1, center2, center3, center4] :
 
 #Part.show(mount)
 
+plate = mk_plate()
+mount = mount.fuse(plate)
+#Part.show(mount)
+
 #displacements = [V(0, 0, 0)]    # just one on plate for prototype
 #displacements = [V(0, 0, 0), V(0, 50, 0), ]
 #displacements = [V(0, 0, 0), V(33, 35, 0), V(0, 70, 0),  V(33, 105, 0), ]
-#displacements = [V(0, 0, 0), V(40, 40, 0), V(0, 80, 0),  V(40, 120, 0), V(0, 160, 0), ]
+
+displacements = [V(0, 0, 0), V(40, 40, 0), V(0, 80, 0),  V(40, 120, 0), V(0, 160, 0), ]
+
 #displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),
 #                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0),
 #                 V(0, 160, 0),               V(80, 160, 0),]
-displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),  V(120, 40, 0),
-                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0), V(120, 120, 0),
-                 V(0, 160, 0),               V(80, 160, 0),]
+#displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),  V(120, 40, 0),
+#                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0), V(120, 120, 0),
+#                 V(0, 160, 0),               V(80, 160, 0),]
 
 mounts = []
 
