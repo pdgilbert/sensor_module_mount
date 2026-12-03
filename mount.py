@@ -44,8 +44,8 @@ FrameWidth        = 3.5
 FrameHeight       = 2.5 # small enough so cover plate is tight to wall
 PostLowerDia      = 3.5
 PostUpperDia      = 1.9    #pcb drill is 2.2, but then plated 
-PostLowerHeight   = FrameHeight + 5.0   
-PostUpperHeight   = FrameHeight + 5.0 + 4.0 
+PostLowerHeight   = FrameHeight + 4.0   
+PostUpperHeight   = FrameHeight + 4.0 + 3.0 
 
 #####  calculated constants   #####
 
@@ -164,8 +164,8 @@ def mk_X():
    
    cross1 = Part.makeBox(         
       diagional,     
-      FrameHeight,
       FrameWidth,
+      FrameHeight,
       ORIGIN, 
       DR   
    ) 
@@ -203,9 +203,9 @@ mount = mount.fuse(plate)
 
 #displacements = [V(0, 0, 0)]    # just one on plate for prototype
 #displacements = [V(0, 0, 0), V(0, 50, 0), ]
-#displacements = [V(0, 0, 0), V(33, 35, 0), V(0, 70, 0),  V(33, 105, 0), ]
+displacements = [V(0, 0, 0), V(33, 35, 0), V(0, 70, 0),  V(33, 105, 0), ]
 
-displacements = [V(0, 0, 0), V(40, 40, 0), V(0, 80, 0),  V(40, 120, 0), V(0, 160, 0), ]
+#displacements = [V(0, 0, 0), V(40, 40, 0), V(0, 80, 0),  V(40, 120, 0), V(0, 160, 0), ]
 
 #displacements = [V(0, 0, 0),  V(40, 40, 0),  V(80, 0, 0),
 #                 V(0, 80, 0), V(40, 120, 0), V(80, 80, 0),
