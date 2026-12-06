@@ -40,7 +40,7 @@ PlateLength        = CoverScrewCenters  + 6.0
 
 Width             = 43.5   # hole centers
 Length            = 66.5   # hole centers
-FrameWidth        = 3.5  
+FrameWidth        = 3.5    # arm width
 FrameHeight       = 2.5 # small enough so cover plate is tight to wall
 PostLowerDia      = 3.5
 PostUpperDia      = 1.9    #pcb drill is 2.2, but then plated 
@@ -150,11 +150,11 @@ def mk_post(center, direction = DR, origin = ORIGIN ):
 # post1 = mk_post(center1)
 # Part.show(post1)
 
-def mk_X():
+def mk_X_arms():
    ''' 
    make  cross pieces
    e.g.
-   post = mk_X(V(0, 0, 0)])
+   arms = mk_X_arms()
    '''
    diagional = (Length**2 + Width**2)**0.5
    
@@ -185,11 +185,40 @@ def mk_X():
 # Part.show(cross)
 
 
+def mk_cross_arms():
+   ''' 
+   make  cross pieces
+   e.g.
+   cross = mk_cross_arms()
+   '''
+   
+   cross1 = Part.makeBox(         
+      FrameWidth,
+      Width,     
+      FrameHeight,
+      ORIGIN, 
+      DR   
+   ) 
+   #z = Part.show(cross1)
+   
+   cross2 = cross1.copy()
+   
+   z = cross1.Placement.Base = center1 - V(FrameWidth/2.0, 0.0,  0.0)
+   z = cross2.Placement.Base = center1 - V((FrameWidth/2.0) - Length , 0.0,  0.0)
+   
+#   z = cross1.rotate(center1, DR,  dr)
+#   z = cross2.rotate(center2, DR, -dr)
+   #z = Part.show(cross2)
+   cross = cross1.fuse(cross2)
+   return(cross)
+
+# Part.show(cross)
+
 #######################################
 ######     construction           #####
 #######################################
 
-mount = mk_X()
+mount = mk_cross_arms()
 
 for c in [center1, center2, center3, center4] :
    p = mk_post(c)
