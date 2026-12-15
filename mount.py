@@ -31,17 +31,21 @@ DR = V(0,0,1)  # default direction specifying parts
 
 #####  parameters In mm, 
 
-ScrewCenters       = 83.2  # distance between mount screw (bolts) centers
-ScrewDia           =  4.5  # hole for mount screw
-CoverScrewCenters  = 96.0  # distance between cover screw (bolts) centers
-CoverScrewDia      =  2.0  # hole for cover screw
+ScrewCenters       = 83.2  # These are used. Distance between mount screw (bolts) centers
+ScrewDia           =  4.5  # hole dia for mount screw
+ScrewOvalWidth     =  8.5  # hole oval width for mount screw
+
+CoverScrewCenters  = 97.0  # These holes would only be used by a non-blank cover.
+#                            Distance between cover screw (bolts) centers.
+
+CoverScrewDia      =  2.5  # hole for cover screw
 PlateWidth         = 18.0  
 PlateLength        = CoverScrewCenters  + 6.0
 
 Width             = 43.5   # hole centers
 Length            = 66.5   # hole centers
 FrameWidth        = 3.5    # arm width
-FrameHeight       = 1.95   # 2.5 small enough so cover plate is tight to wall
+FrameHeight       = 1.5   # (Thickness) small enough so cover plate is tight to wall
 PostLowerDia      = 3.5
 PostUpperDia      = 1.9    #pcb drill is 2.2, but then plated 
 PostLowerHeight   = FrameHeight + 4.0   
@@ -59,8 +63,10 @@ PlateOrigin = ORIGIN + V(
                (Width - PlateWidth)/2.0, 
                0.0)
 
-ScrewInset      = (PlateLength - ScrewCenters)/2.0
-CoverScrewInset = (PlateLength - CoverScrewCenters)/2.0
+ScrewInset       = (PlateLength - ScrewCenters)/2.0
+ScrewOvalCenters = ScrewOvalWidth - ScrewDia
+
+CoverScrewInset  = (PlateLength - CoverScrewCenters)/2.0
 
 #####  dimension check   #####
 
@@ -83,13 +89,55 @@ def mk_plate():
       DR   
    ) 
    
-   ScrewHole1 = Part.makeCylinder( 
+   ScrewHole1a = Part.makeCylinder( 
          ScrewDia/2.0,
          FrameHeight,  
-         PlateOrigin + V(ScrewInset, PlateWidth/2.0, 0),
+         PlateOrigin + V(ScrewInset, (PlateWidth/2.0) - (ScrewOvalCenters/2.0), 0),
          DR     #direction
    )
-   #z = Part.show(ScrewHole1)
+   ScrewHole1b = Part.makeCylinder( 
+         ScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(ScrewInset, (PlateWidth/2.0) + (ScrewOvalCenters/2.0), 0),
+         DR     #direction
+   )
+   ScrewHole1c = Part.makeBox( 
+         ScrewDia,
+         ScrewOvalCenters,
+         FrameHeight,  
+         PlateOrigin + V(ScrewInset - (ScrewDia/2.0), 
+                        (PlateWidth/2.0) - (ScrewOvalCenters/2.0), 
+                        0),
+         DR     #direction
+   )
+   #z = Part.show(ScrewHole1a)
+   #z = Part.show(ScrewHole1b)
+   #z = Part.show(ScrewHole1c)
+   ScrewHole2a = Part.makeCylinder( 
+         ScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(PlateLength - ScrewInset, (PlateWidth/2.0) - (ScrewOvalCenters/2.0), 0),
+         DR     #direction
+   )
+   ScrewHole2b = Part.makeCylinder( 
+         ScrewDia/2.0,
+         FrameHeight,  
+         PlateOrigin + V(PlateLength - ScrewInset, (PlateWidth/2.0) + (ScrewOvalCenters/2.0), 0),
+         DR     #direction
+   )
+   ScrewHole2c = Part.makeBox( 
+         ScrewDia,
+         ScrewOvalCenters,
+         FrameHeight,  
+         PlateOrigin + V(PlateLength - ScrewInset - (ScrewDia/2.0),
+                         (PlateWidth/2.0) - (ScrewOvalCenters/2.0), 
+                         0),
+         DR     #direction
+   )
+   #z = Part.show(ScrewHole2a)
+   #z = Part.show(ScrewHole2b)
+   #z = Part.show(ScrewHole2c)
+   
    CoverScrewHole1 = Part.makeCylinder( 
          CoverScrewDia/2.0,
          FrameHeight,  
@@ -97,13 +145,6 @@ def mk_plate():
          DR     #direction
    )
    #z = Part.show(CoverScrewHole1)
-   ScrewHole2 = Part.makeCylinder( 
-         ScrewDia/2.0,
-         FrameHeight,  
-         PlateOrigin + V(PlateLength - ScrewInset, PlateWidth/2.0, 0),
-         DR     #direction
-   )
-   #z = Part.show(ScrewHole2)
    CoverScrewHole2 = Part.makeCylinder( 
          CoverScrewDia/2.0,
          FrameHeight,  
@@ -112,7 +153,10 @@ def mk_plate():
    )
    #z = Part.show(CoverScrewHole2)
    
-   plate = plate.cut([ScrewHole1, ScrewHole2, CoverScrewHole1, CoverScrewHole2])
+   plate = plate.cut([ScrewHole1a, ScrewHole1b, ScrewHole1c, 
+                      ScrewHole2a, ScrewHole2b, ScrewHole2c,
+                      CoverScrewHole1, 
+                      CoverScrewHole2])
    #z = Part.show(plate)
    return(plate)
 
@@ -263,6 +307,7 @@ all = mounts[0].fuse(mounts)
 #####  Mesh
 #######################################
 outfile = "./" + "mounts.stl"  #in ~ if kicad opened from menu
+#outfile = "/home/.../mounts.stl"  #some freecad versions seem to need full path
 #mounts.exportStl(outfile) 
 all.exportStl(outfile) 
 
